@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GTS Afbouw - Dashboard</title>
+    <link rel="icon" href="https://gtsafbouw.nl/wp-content/uploads/2024/05/cropped-32x32-1-32x32.jpg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        // Verify Supabase is loaded
+        window.addEventListener('load', function() {
+            if (typeof supabase === 'undefined') {
+                console.error('Supabase library failed to load!');
+                alert('Fout: Supabase bibliotheek kon niet worden geladen. Controleer je internetverbinding.');
+            }
+        });
+    </script>
+</head>
+<body>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-container">
+        <div class="login-box">
+            <div class="login-logo">
+                <img src="https://gtsafbouw.nl/wp-content/uploads/2024/03/Asset-1@2x-8.png" alt="GTS Afbouw">
+            </div>
+            <h1>Dashboard</h1>
+            <p>Log in om door te gaan</p>
+            
+            <div id="error-message" class="error-message"></div>
+            
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">E-mailadres</label>
+                    <input type="email" id="email" name="email" required placeholder="naam@voorbeeld.nl">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Wachtwoord</label>
+                    <input type="password" id="password" name="password" required placeholder="••••••••">
+                </div>
+                
+                <button type="submit" class="btn" id="login-btn">Inloggen</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="dashboard">
+        <header class="header">
+            <div class="header-logo">
+                <img src="https://gtsafbouw.nl/wp-content/uploads/2024/03/Asset-1@2x-8.png" alt="GTS Afbouw">
+                <span>Factuur Dashboard</span>
+            </div>
+            <div class="header-right">
+                <span class="user-email" id="user-email"></span>
+                <button class="btn-logout" id="logout-btn">Uitloggen</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Navigation Tabs -->
+            <nav class="nav-tabs">
+                <button class="nav-tab active" data-tab="overzicht">Overzicht</button>
+                <button class="nav-tab" data-tab="facturen">Facturen</button>
+                <button class="nav-tab" data-tab="transacties">Transacties</button>
+                <button class="nav-tab" data-tab="export">Export</button>
+            </nav>
+
+            <!-- Tab: Overzicht -->
+            <div id="tab-overzicht" class="tab-content">
+                <div class="periode-selector">
+                    <div class="periode-toggle">
+                        <button class="toggle-btn active" data-type="maand">Maand</button>
+                        <button class="toggle-btn" data-type="kwartaal">Kwartaal</button>
+                    </div>
+                    <select id="maand-select" class="periode-dropdown">
+                        <option value="2025-01">Januari 2025</option>
+                        <option value="2025-02">Februari 2025</option>
+                        <option value="2025-03">Maart 2025</option>
+                        <option value="2025-04">April 2025</option>
+                        <option value="2025-05">Mei 2025</option>
+                        <option value="2025-06">Juni 2025</option>
+                        <option value="2025-07">Juli 2025</option>
+                        <option value="2025-08">Augustus 2025</option>
+                        <option value="2025-09">September 2025</option>
+                        <option value="2025-10">Oktober 2025</option>
+                        <option value="2025-11">November 2025</option>
+                        <option value="2025-12" selected>December 2025</option>
+                    </select>
+                    <select id="kwartaal-select" class="periode-dropdown hidden">
+                        <option value="2025-Q1">Q1 2025 (jan-mrt)</option>
+                        <option value="2025-Q2">Q2 2025 (apr-jun)</option>
+                        <option value="2025-Q3">Q3 2025 (jul-sep)</option>
+                        <option value="2025-Q4" selected>Q4 2025 (okt-dec)</option>
+                    </select>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Openstaand Inkoop</h3>
+                        <div class="stat-row">
+                            <span class="stat-count" id="stat-inkoop-count">0 facturen</span>
+                            <span class="value warning" id="stat-inkoop">€ 0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Openstaand Verkoop</h3>
+                        <div class="stat-row">
+                            <span class="stat-count" id="stat-verkoop-count">0 facturen</span>
+                            <span class="value positive" id="stat-verkoop">€ 0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="stat-uitgaven-title">Uitgaven deze maand</h3>
+                        <div class="value negative" id="stat-uitgaven">€ 0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="stat-inkomsten-title">Inkomsten deze maand</h3>
+                        <div class="value positive" id="stat-inkomsten">€ 0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Te matchen</h3>
+                        <div class="value" id="stat-tematchen">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="btw-saldo-title">BTW Saldo</h3>
+                        <div class="btw-detail" id="btw-detail">
+                            <div class="btw-row">
+                                <span>Te vorderen:</span>
+                                <span id="btw-vorderen">€ 0</span>
+                            </div>
+                            <div class="btw-row">
+                                <span>Af te dragen:</span>
+                                <span id="btw-afdragen">€ 0</span>
+                            </div>
+                            <div class="btw-row btw-total">
+                                <span>Saldo:</span>
+                                <span class="value" id="btw-saldo">€ 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <h2>Recente Facturen</h2>
+                    </div>
+                    <div class="section-content">
+                        <div id="recente-facturen">
+                            <div class="loading"><div class="spinner"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Facturen -->
+            <div id="tab-facturen" class="tab-content hidden">
+                <div class="section">
+                    <div class="section-header">
+                        <h2>Alle Facturen</h2>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn-action" id="fetch-emails-btn">
+                                🔄 Synchroniseer (Gmail)
+                            </button>
+                            <button class="btn-action" id="upload-facturen-btn" style="background: #28a745;">
+                                📤 Upload Facturen (Batch)
+                            </button>
+                            <button class="btn-danger" id="wis-facturen-btn" style="padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
+                                🗑️ Wis Alle Facturen
+                            </button>
+                        </div>
+                    </div>
+                    <div class="section-content">
+                        <div id="fetch-status" class="fetch-status hidden"></div>
+                        
+                        <!-- Batch Upload Area -->
+                        <div id="batch-upload-area" style="display: none; margin-bottom: 24px; padding: 20px; border: 2px dashed #ddd; border-radius: 8px; background: #f9f9f9;">
+                            <h3 style="margin-top: 0;">Batch Upload Facturen</h3>
+                            <p>Selecteer meerdere PDF bestanden om te uploaden. Ze worden automatisch verwerkt met OCR en categorisatie.</p>
+                            <div style="margin: 20px 0;">
+                                <input type="file" id="batch-file-input" accept=".pdf" multiple style="display: none;">
+                                <div class="file-upload-box" id="batch-file-upload-box" style="cursor: pointer; text-align: center; padding: 40px; border: 2px dashed #007bff; border-radius: 8px; background: white;">
+                                    <div style="font-size: 48px; margin-bottom: 10px;">📄</div>
+                                    <p style="margin: 0; font-weight: 500;">Klik om PDF bestanden te selecteren</p>
+                                    <small style="color: #666;">of sleep meerdere bestanden hierheen</small>
+                                </div>
+                            </div>
+                            <div id="batch-upload-status" style="display: none;">
+                                <div id="batch-upload-progress" style="margin: 10px 0;"></div>
+                                <div id="batch-upload-results"></div>
+                            </div>
+                            <div style="display: flex; gap: 10px;">
+                                <button class="btn-action" id="start-batch-upload-btn" style="display: none;">🚀 Start Upload</button>
+                                <button class="btn" id="cancel-batch-upload-btn" style="display: none; background: #6c757d;">❌ Annuleren</button>
+                            </div>
+                        </div>
+                        
+                        <div id="alle-facturen">
+                            <div class="loading"><div class="spinner"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Transacties -->
+            <div id="tab-transacties" class="tab-content hidden">
+                <div class="section">
+                    <div class="section-header">
+                        <h2>Bank Transacties & Koppelingen</h2>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn-action" id="upload-csv-btn" style="background: #28a745;">
+                                📤 Upload CSV (Bank)
+                            </button>
+                            <button class="btn-danger" id="wis-transacties-btn" style="padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
+                                🗑️ Wis Alle Transacties
+                            </button>
+                        </div>
+                    </div>
+                    <div class="section-content">
+                        <div id="bank-import-status" class="fetch-status hidden"></div>
+                        
+                        <div id="bank-matches-preview" style="display: none; margin-bottom: 24px; padding: 20px; border: 2px dashed #ddd; border-radius: 8px; background: #f9f9f9;">
+                            <h4 style="margin-top: 0;">Gevonden Matches</h4>
+                            <div id="matches-list"></div>
+                            <button class="btn-action" id="confirm-matches-btn" style="margin-top: 20px;">
+                                ✓ Bevestig Matches en Hernoem Bestanden
+                            </button>
+                        </div>
+                        
+                        <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+                        
+                        <div class="transacties-container">
+                            <!-- Periode Selector -->
+                            <div class="periode-selector" style="margin-bottom: 24px;">
+                                <div class="periode-toggle">
+                                    <button class="toggle-btn active" data-type="maand" id="transacties-maand-toggle">Maand</button>
+                                    <button class="toggle-btn" data-type="kwartaal" id="transacties-kwartaal-toggle">Kwartaal</button>
+                                </div>
+                                <select id="transacties-maand-select" class="periode-dropdown">
+                                    <!-- Dynamically populated -->
+                                </select>
+                                <select id="transacties-kwartaal-select" class="periode-dropdown hidden">
+                                    <!-- Dynamically populated -->
+                                </select>
+                            </div>
+                            
+                            <!-- Filters -->
+                            <div class="filters-row" style="margin-bottom: 24px;">
+                                <div class="filter-group">
+                                    <label>Status</label>
+                                    <select id="transacties-filter-status" class="filter-input">
+                                        <option value="">Alle</option>
+                                        <option value="gekoppeld">Gekoppeld</option>
+                                        <option value="open">Open</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group">
+                                    <label>Zoeken</label>
+                                    <input type="text" id="transacties-filter-search" class="filter-input" placeholder="Naam of bedrag...">
+                                </div>
+                            </div>
+                            
+                            <!-- Transacties Lijst -->
+                            <div id="transacties-lijst">
+                                <div class="loading"><div class="spinner"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Export -->
+            <div id="tab-export" class="tab-content hidden">
+                <div class="section">
+                    <div class="section-header">
+                        <h2>Export voor Boekhouder</h2>
+                    </div>
+                    <div class="section-content">
+                        <div class="export-container">
+                            <div class="export-info">
+                                <h3>Kwartaal Export</h3>
+                                <p>Exporteer alle facturen van een kwartaal inclusief Excel overzicht en alle hernoemde bonnen.</p>
+                            </div>
+                            
+                            <div class="export-controls">
+                                <div class="filter-group">
+                                    <label>Kwartaal</label>
+                                    <select id="export-kwartaal" class="filter-input">
+                                        <option value="2025-Q1">Q1 2025 (jan-mrt)</option>
+                                        <option value="2025-Q2">Q2 2025 (apr-jun)</option>
+                                        <option value="2025-Q3">Q3 2025 (jul-sep)</option>
+                                        <option value="2025-Q4" selected>Q4 2025 (okt-dec)</option>
+                                    </select>
+                                </div>
+                                
+                                <button class="btn-action" id="export-btn" style="margin-top: 24px;">
+                                    📦 Exporteer Kwartaal
+                                </button>
+                            </div>
+                            
+                            <div id="export-status" class="fetch-status hidden"></div>
+                            
+                            <div class="export-preview" id="export-preview" style="display: none;">
+                                <h4>Export Overzicht</h4>
+                                <div id="export-stats"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
