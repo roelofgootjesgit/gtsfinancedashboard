@@ -1,6 +1,11 @@
-// Supabase configuratie
-const SUPABASE_URL = 'https://medugsbydikpqtygbged.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1lZHVnc2J5ZGlrcHF0eWdiZ2VkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjMxMzU3MDIsImV4cCI6MjA3ODcxMTcwMn0.QaIKGDvVt70ZcWBvNNt_rlIUwo_nCh_3auhlhPWpJnI';
+// Supabase configuratie wordt geladen vanuit config.js
+// config.js wordt NIET gecommit (staat in .gitignore)
+// Gebruik config.example.js als template om je eigen config.js te maken
+
+if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined') {
+    console.error('Config.js niet geladen! Maak een config.js bestand op basis van config.example.js');
+    alert('Fout: Configuratie bestand niet gevonden. Maak assets/js/config.js aan op basis van assets/js/config.example.js');
+}
 
 let db;
 
